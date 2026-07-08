@@ -1,4 +1,4 @@
-# UniLink-Smart-Campus-Utility-Platform
+# UniLink – Smart Campus Utility Platform
 
 UniLink is a web platform that brings together several everyday campus utilities — student authentication, smart parcel/delivery lockers, and a live camera-based occupancy monitor — into a single system.
 
@@ -29,8 +29,6 @@ UniLink is a web platform that brings together several everyday campus utilities
 | Frontend | HTML, CSS, vanilla JavaScript |
 
 ## Project Structure
-
-```
 UniLink-Smart-Campus-Utility-Platform/
 ├── app.py                 # Flask API: auth, lockers, deliveries (SQLite)
 ├── server.js               # Node/Express backend (alternate/legacy)
@@ -47,7 +45,6 @@ UniLink-Smart-Campus-Utility-Platform/
 ├── bus.jpg, zidane.jpg, person_detection_table.png   # Sample/demo images
 ├── requirements.txt          # Python dependencies (Flask stack)
 └── package.json               # Node dependencies (Express stack)
-```
 
 ## Getting Started
 
