@@ -27,7 +27,7 @@ def process_frame():
     if frame is None:
         return jsonify({'error': 'Could not decode image frame'}), 400
 
-    results = model(frame, verbose=False)
+    results = model(frame, imgsz=320, verbose=False)
     detections = results[0]
     person_count = 0
 

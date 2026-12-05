@@ -110,8 +110,9 @@ async function sendNextFrame(video) {
 
     try {
         const canvas = document.createElement('canvas');
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
+        const scale = Math.min(1, 640 / video.videoWidth);
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
         const context = canvas.getContext('2d');
         if (!context) {
             throw new Error('Could not prepare a camera frame.');
@@ -122,6 +123,8 @@ async function sendNextFrame(video) {
         if (!frame) {
             throw new Error('Could not encode a camera frame.');
         }
+        if (!sendingFrames) return;
+        displayFrame(frame);
 
         const response = await fetch(`${YOLO_API_URL}/process_frame`, {
             method: 'POST',
@@ -134,14 +137,7 @@ async function sendNextFrame(video) {
 
         const processedFrame = await response.blob();
         if (sendingFrames) {
-            const nextFrameUrl = URL.createObjectURL(processedFrame);
-            document.querySelectorAll('#yoloFeed, .live-feed').forEach(image => {
-                image.src = nextFrameUrl;
-            });
-            if (currentFrameUrl) {
-                URL.revokeObjectURL(currentFrameUrl);
-            }
-            currentFrameUrl = nextFrameUrl;
+            displayFrame(processedFrame);
         }
     } catch (error) {
         console.error('Error sending camera frame to YOLO backend:', error);
@@ -153,6 +149,17 @@ async function sendNextFrame(video) {
     if (sendingFrames) {
         window.setTimeout(() => sendNextFrame(video), FRAME_INTERVAL_MS);
     }
+}
+
+function displayFrame(frame) {
+    const nextFrameUrl = URL.createObjectURL(frame);
+    document.querySelectorAll('#yoloFeed, .live-feed').forEach(image => {
+        image.src = nextFrameUrl;
+    });
+    if (currentFrameUrl) {
+        URL.revokeObjectURL(currentFrameUrl);
+    }
+    currentFrameUrl = nextFrameUrl;
 }
 
 function updatePlayPauseButton(isPlaying) {
