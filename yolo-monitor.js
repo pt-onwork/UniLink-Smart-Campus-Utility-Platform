@@ -4,6 +4,7 @@ const YOLO_API_URL = 'https://unilink-yolo-backend.onrender.com';
 const FRAME_INTERVAL_MS = 500;
 
 let cameraStream = null;
+let cameraVideo = null;
 let sendingFrames = false;
 let cameraStarting = false;
 let cameraRequestId = 0;
@@ -41,10 +42,16 @@ async function toggleCamera() {
             throw new Error('Camera access requires a secure HTTPS page and a supported browser.');
         }
 
-        const video = document.getElementById('lrcCamera');
-        if (!video) {
-            throw new Error('The camera preview element could not be found.');
-        }
+        const video = document.createElement('video');
+        video.autoplay = true;
+        video.muted = true;
+        video.playsInline = true;
+        video.style.position = 'fixed';
+        video.style.left = '-10000px';
+        video.style.width = '1px';
+        video.style.height = '1px';
+        document.body.appendChild(video);
+        cameraVideo = video;
 
         const stream = await navigator.mediaDevices.getUserMedia({ video: true });
         if (requestId !== cameraRequestId) {
@@ -89,9 +96,10 @@ function stopCamera() {
         cameraStream = null;
     }
 
-    const video = document.getElementById('lrcCamera');
-    if (video) {
-        video.srcObject = null;
+    if (cameraVideo) {
+        cameraVideo.srcObject = null;
+        cameraVideo.remove();
+        cameraVideo = null;
     }
 
     updatePlayPauseButton(false);
