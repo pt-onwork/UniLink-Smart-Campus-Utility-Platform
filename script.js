@@ -423,6 +423,12 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize lockers
     initializeLockers();
     
+    // Initialize the camera system for Library (LRC)
+    initializeLRCCamera();
+    
+    // Initialize YOLO monitoring
+    initYOLO();
+    
     // Setup monitoring
     initMonitoring();
 });
@@ -1675,6 +1681,8 @@ function initMonitoring() {
         speedSelect.addEventListener('change', updatePlaybackSpeed);
     }
     
+    // Initialize YOLO
+    initYOLO();
 }
 
 // Toggle play/pause simulation
@@ -1908,6 +1916,29 @@ function updateOccupancyFromYOLO(count) {
 const script = document.createElement('script');
 script.src = 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.11.0/dist/tf.min.js';
 document.head.appendChild(script);
+
+// Update the spaces page initialization
+document.addEventListener('DOMContentLoaded', () => {
+    // ... existing initialization code ...
+    
+    // Initialize camera when spaces page is active
+    const spacesPage = document.getElementById('spaces');
+    if (spacesPage && spacesPage.classList.contains('active')) {
+        initializeLRCCamera();
+    }
+    
+    // Handle page navigation
+    navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            const targetPage = link.getAttribute('data-page');
+            if (targetPage !== 'spaces') {
+                stopLRCCamera();
+            } else {
+                initializeLRCCamera();
+            }
+        });
+    });
+});
 
 // Show locker section
 function showLockerSection() {

@@ -3,8 +3,4 @@ Flask-Cors==4.0.0
 Flask-SQLAlchemy==3.1.1
 bcrypt==4.1.2
 python-dotenv==1.0.1
-PyJWT==2.8.0
-gunicorn
-numpy<2
-opencv-python<4.12
-ultralytics
+PyJWT==2.8.0 

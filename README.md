@@ -68,21 +68,19 @@ python app.py
 ```
 The API will start at `http://localhost:5000` (debug mode). Set a `SECRET_KEY` in a `.env` file for JWT signing in production.
 
-### 3. Deploy the live occupancy / person-detection service to Render
+### 3. (Optional) Run the live occupancy / person-detection service
 
-The Render Blueprint in `render.yaml` deploys `live_feed_server.py` with the YOLO dependencies from `requirements.txt`. In Render, create a **Blueprint** from this GitHub repository and confirm the `unilink-yolo-backend` web service. The visitor grants webcam access in the browser; frames are sent to this API for YOLO detection and annotated results are returned to the page.
-
-The frontend is already configured for `https://unilink-yolo-backend.onrender.com`. If Render assigns a different service URL, update `YOLO_API_URL` in `yolo-monitor.js` to that HTTPS URL and redeploy the GitHub Pages frontend.
-
-For local development, run the detection service with:
+This needs extra packages not listed in `requirements.txt`:
 
 ```bash
+pip install ultralytics opencv-python
 python live_feed_server.py
 ```
-It exposes:
-- `POST /process_frame` – process a browser-uploaded JPEG and return the annotated frame
+This starts a separate server on `http://0.0.0.0:5000` exposing:
+- `GET /video_feed` – MJPEG stream with live bounding boxes
 - `GET /occupancy` – current detected person count as JSON
-- `GET /health` – Render health check
+
+> ⚠️ Note: `live_feed_server.py` and `app.py` both default to port `5000` — run them on different ports (e.g. pass a different port to one) if running simultaneously.
 
 ### 4. (Optional) Run the Node/Express backend
 
