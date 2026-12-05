@@ -332,7 +332,7 @@
                                 <span class="motion-indicator active"></span>
                             </div>
                             <div class="camera-feed">
-                                <img class="live-feed" src="http://127.0.0.1:5000/video_feed" alt="Sports Complex Live Feed">
+                                <img class="live-feed" alt="Sports Complex Live Feed">
                                 <div class="motion-overlay">
                                     <div class="motion-dot"></div>
                                     <div class="motion-dot"></div>
@@ -340,7 +340,7 @@
                                 </div>
                             </div>
                             <div class="camera-stats">
-                                <span class="stat"><i class="fas fa-users"></i> 8/20</span>
+                                <span class="stat"><i class="fas fa-users"></i> <span id="sportsOccupancy">0/20</span></span>
                                 <span class="stat"><i class="fas fa-wifi"></i> Strong</span>
                                 <span class="stat"><i class="fas fa-bolt"></i> No Motion</span>
                             </div>
@@ -370,7 +370,7 @@
                     </div>
                     
                     <div class="time-lapse-video">
-                        <img id="yoloFeed" src="http://127.0.0.1:5000/video_feed" alt="Live YOLO Feed" style="width: 100%; height: 100%; object-fit: cover;">
+                        <img id="yoloFeed" alt="Live YOLO Feed" style="width: 100%; height: 100%; object-fit: cover;">
                     </div>
                     
                     <div class="occupancy-stats">
@@ -761,6 +761,7 @@
     <!-- Grocery Shop JS -->
     <script src="app.js"></script>
     <script src="animation.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
     <!-- YOLO Monitor -->
     <script src="yolo-monitor.js"></script>
     <!-- Password Utils -->

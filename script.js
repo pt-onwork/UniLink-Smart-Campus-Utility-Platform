@@ -199,97 +199,6 @@ const lockers = [
     { id: 6, number: "L006", status: "available", currentDelivery: null }
 ];
 
-// Add at the beginning of the file
-let lrcCamera = null;
-let lrcStream = null;
-
-// Function to initialize LRC camera
-async function initializeLRCCamera() {
-    try {
-        const video = document.getElementById('lrcCamera');
-        if (!video) return;
-
-        // Get camera access
-        const stream = await navigator.mediaDevices.getUserMedia({ 
-            video: { 
-                facingMode: 'environment',
-                width: { ideal: 1280 },
-                height: { ideal: 720 }
-            } 
-        });
-        
-        lrcStream = stream;
-        video.srcObject = stream;
-        
-        // Start person detection if YOLO is available
-        if (typeof yoloModel !== 'undefined' && yoloModel) {
-            setInterval(() => detectPeople(video), 1000);
-        }
-    } catch (error) {
-        console.error('Error accessing camera:', error);
-        alert('Could not access camera. Please check permissions.');
-    }
-}
-
-// Function to detect people in video feed
-async function detectPeople(videoElement) {
-    if (!yoloModel || !videoElement) return;
-    
-    try {
-        // Create a temporary canvas to process the video frame
-        const canvas = document.createElement('canvas');
-        canvas.width = videoElement.videoWidth;
-        canvas.height = videoElement.videoHeight;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(videoElement, 0, 0);
-        
-        // Process frame with YOLO
-        const tfImg = tf.browser.fromPixels(canvas);
-        const expandedImg = tfImg.expandDims(0);
-        const normalizedImg = expandedImg.div(255.0);
-        
-        const predictions = await yoloModel.predict(normalizedImg);
-        
-        // Count people (class 0 is person in COCO dataset)
-        let peopleCount = 0;
-        const scores = predictions[1].arraySync()[0];
-        const classes = predictions[2].arraySync()[0];
-        
-        for (let i = 0; i < scores.length; i++) {
-            if (classes[i] === 0 && scores[i] > 0.5) {
-                peopleCount++;
-            }
-        }
-        
-        // Update occupancy display
-        const occupancyElement = document.getElementById('lrcOccupancy');
-        if (occupancyElement) {
-            occupancyElement.textContent = `${peopleCount}/50`;
-        }
-        
-        // Clean up tensors
-        tfImg.dispose();
-        expandedImg.dispose();
-        normalizedImg.dispose();
-        predictions.forEach(p => p.dispose());
-        
-    } catch (error) {
-        console.error('Error in person detection:', error);
-    }
-}
-
-// Function to stop camera feed
-function stopLRCCamera() {
-    if (lrcStream) {
-        lrcStream.getTracks().forEach(track => track.stop());
-        lrcStream = null;
-    }
-    const video = document.getElementById('lrcCamera');
-    if (video) {
-        video.srcObject = null;
-    }
-}
-
 // Function to generate a random 4-digit OTP
 function generateOTP() {
     return Math.floor(1000 + Math.random() * 9000).toString();
@@ -423,14 +332,6 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize lockers
     initializeLockers();
     
-    // Initialize the camera system for Library (LRC)
-    initializeLRCCamera();
-    
-    // Initialize YOLO monitoring
-    initYOLO();
-    
-    // Setup monitoring
-    initMonitoring();
 });
 
 function setupAuthModals() {
@@ -1545,7 +1446,7 @@ function renderCameraFeeds() {
                 <span class="motion-indicator ${space.motionDetected ? 'active' : ''}"></span>
             </div>
             <div class="camera-feed">
-                <img src="${space.cameraFeed}" alt="${space.name} Camera Feed">
+                <img ${space.id === 1 ? 'class="live-feed"' : ''} ${space.id === 1 ? '' : `src="${space.cameraFeed}"`} alt="${space.name} Camera Feed">
                 <div class="motion-overlay">
                     <div class="motion-dot"></div>
                     <div class="motion-dot"></div>
@@ -1553,7 +1454,7 @@ function renderCameraFeeds() {
                 </div>
             </div>
             <div class="camera-stats">
-                <span class="stat"><i class="fas fa-users"></i> ${space.currentOccupancy}/${space.maxOccupancy}</span>
+                <span class="stat"><i class="fas fa-users"></i> ${space.id === 1 ? `<span id="lrcOccupancy">${space.currentOccupancy}/${space.maxOccupancy}</span>` : `${space.currentOccupancy}/${space.maxOccupancy}`}</span>
                 <span class="stat"><i class="fas fa-wifi"></i> ${space.wifiStrength}</span>
                 <span class="stat"><i class="fas fa-bolt"></i> ${space.motionDetected ? 'Motion Detected' : 'No Motion'}</span>
             </div>
@@ -1669,20 +1570,12 @@ function initMonitoring() {
     // Generate initial data
     generateOccupancyData();
     
-    // Setup play/pause button
-    const playPauseBtn = document.getElementById('playPauseBtn');
-    if (playPauseBtn) {
-        playPauseBtn.addEventListener('click', togglePlayPause);
-    }
-    
     // Setup playback speed
     const speedSelect = document.getElementById('playbackSpeed');
     if (speedSelect) {
         speedSelect.addEventListener('change', updatePlaybackSpeed);
     }
     
-    // Initialize YOLO
-    initYOLO();
 }
 
 // Toggle play/pause simulation
@@ -1707,15 +1600,8 @@ function togglePlayPause() {
 // Start simulation
 function startSimulation() {
     if (simulationInterval) clearInterval(simulationInterval);
-    
-    if (isYoloInitialized) {
-        // Use YOLO for real-time detection
-        simulationInterval = setInterval(detectObjects, 1000);
-    } else {
-        // Fallback to simulation
-        const speed = parseInt(document.getElementById('playbackSpeed').value);
-        simulationInterval = setInterval(updateSimulation, 1000 / speed);
-    }
+    const speed = parseInt(document.getElementById('playbackSpeed').value);
+    simulationInterval = setInterval(updateSimulation, 1000 / speed);
 }
 
 // Stop simulation
@@ -1819,125 +1705,6 @@ function updatePlaybackSpeed() {
 // Initialize monitoring when page loads
 document.addEventListener('DOMContentLoaded', () => {
     initMonitoring();
-});
-
-// YOLO Integration
-let yoloModel = null;
-let videoElement = null;
-let isYoloInitialized = false;
-
-// Initialize YOLO model
-async function initYOLO() {
-    try {
-        // Load YOLO model
-        yoloModel = await tf.loadGraphModel('https://tfhub.dev/tensorflow/tfjs-model/ssd_mobilenet_v2/1/default/1');
-        console.log('YOLO model loaded successfully');
-        
-        // Create video element for camera feed
-        videoElement = document.createElement('video');
-        videoElement.style.display = 'none';
-        videoElement.autoplay = true;
-        videoElement.muted = true;
-        document.body.appendChild(videoElement);
-        
-        // Get camera access
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-        videoElement.srcObject = stream;
-        
-        isYoloInitialized = true;
-        console.log('YOLO initialization complete');
-    } catch (error) {
-        console.error('Error initializing YOLO:', error);
-        // Fallback to simulation if YOLO fails
-        initMonitoring();
-    }
-}
-
-// Detect objects using YOLO
-async function detectObjects() {
-    if (!isYoloInitialized || !yoloModel || !videoElement) return;
-    
-    try {
-        // Prepare input tensor
-        const tfImg = tf.browser.fromPixels(videoElement);
-        const expandedImg = tfImg.expandDims(0);
-        const normalizedImg = expandedImg.div(255.0);
-        
-        // Run inference
-        const predictions = await yoloModel.predict(normalizedImg);
-        
-        // Process predictions
-        const boxes = predictions[0].arraySync();
-        const scores = predictions[1].arraySync();
-        const classes = predictions[2].arraySync();
-        const numDetections = predictions[3].arraySync();
-        
-        // Count people
-        let peopleCount = 0;
-        for (let i = 0; i < numDetections[0]; i++) {
-            if (classes[0][i] === 1 && scores[0][i] > 0.5) { // Class 1 is person in COCO dataset
-                peopleCount++;
-            }
-        }
-        
-        // Update occupancy
-        updateOccupancyFromYOLO(peopleCount);
-        
-        // Clean up tensors
-        tfImg.dispose();
-        expandedImg.dispose();
-        normalizedImg.dispose();
-        predictions.forEach(p => p.dispose());
-        
-    } catch (error) {
-        console.error('Error in object detection:', error);
-    }
-}
-
-// Update occupancy based on YOLO detection
-function updateOccupancyFromYOLO(count) {
-    const currentOccupancyEl = document.getElementById('currentOccupancy');
-    if (currentOccupancyEl) {
-        currentOccupancyEl.textContent = `${count}/${maxCapacity}`;
-    }
-    
-    // Update alert level
-    updateAlertLevel(count);
-    
-    // Update graph
-    const currentIndex = Math.floor((currentTime / occupancyData.length) * occupancyData.length);
-    updateGraph(currentIndex);
-    
-    // Update canvas visualization
-    updateCanvas(count);
-}
-
-// Add TensorFlow.js script
-const script = document.createElement('script');
-script.src = 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.11.0/dist/tf.min.js';
-document.head.appendChild(script);
-
-// Update the spaces page initialization
-document.addEventListener('DOMContentLoaded', () => {
-    // ... existing initialization code ...
-    
-    // Initialize camera when spaces page is active
-    const spacesPage = document.getElementById('spaces');
-    if (spacesPage && spacesPage.classList.contains('active')) {
-        initializeLRCCamera();
-    }
-    
-    // Handle page navigation
-    navLinks.forEach(link => {
-        link.addEventListener('click', (e) => {
-            const targetPage = link.getAttribute('data-page');
-            if (targetPage !== 'spaces') {
-                stopLRCCamera();
-            } else {
-                initializeLRCCamera();
-            }
-        });
-    });
 });
 
 // Show locker section

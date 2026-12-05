@@ -14,7 +14,7 @@ UniLink is a web platform that brings together several everyday campus utilities
   - Endpoints to check locker status/occupancy and mark lockers as cleaned.
 
 - **Live Occupancy Monitoring (Computer Vision)**
-  A separate service streams a webcam feed through a YOLOv8 (`ultralytics`) model, draws bounding boxes around detected people, overlays a live headcount, and exposes the current occupancy count over an API — useful for showing how busy a space (e.g. a locker room) currently is.
+  The visitor's browser runs the existing YOLOv8 Nano model against their webcam using ONNX Runtime Web. It draws person boxes and updates the occupancy dashboard without uploading camera frames or requiring a camera backend.
 
 - **Frontend**
   A vanilla HTML/CSS/JS interface (`index.html`, `styles.css`, `script.js`, `animation.js`) that talks to the backend APIs, plus a `yolo-monitor.js` widget for displaying the live occupancy feed.
@@ -25,7 +25,8 @@ UniLink is a web platform that brings together several everyday campus utilities
 |---|---|
 | Auth / Locker / Delivery API | Python, Flask, Flask-SQLAlchemy, SQLite, PyJWT, bcrypt (`app.py`) |
 | Alternate/legacy backend | Node.js, Express, bcrypt (`server.js`, see `package.json`) |
-| Live video / occupancy API | Python, Flask, OpenCV, Ultralytics YOLOv8 (`live_feed_server.py`) |
+| Browser person detection | YOLOv8 ONNX model, ONNX Runtime Web (`yolo-monitor.js`, `yolov8n.onnx`) |
+| Optional legacy live-feed server | Python, Flask, OpenCV, Ultralytics YOLOv8 (`live_feed_server.py`) |
 | Frontend | HTML, CSS, vanilla JavaScript |
 
 ## Project Structure
@@ -34,7 +35,7 @@ UniLink is a web platform that brings together several everyday campus utilities
 UniLink-Smart-Campus-Utility-Platform/
 ├── app.py                 # Flask API: auth, lockers, deliveries (SQLite)
 ├── server.js               # Node/Express backend (alternate/legacy)
-├── live_feed_server.py     # YOLOv8 person-detection live video feed + occupancy API
+├── live_feed_server.py     # Optional legacy local YOLOv8 feed server
 ├── init_lockers.py         # Script to seed/initialize locker records
 ├── outcome.py               # (support script)
 ├── passwordUtils.js         # Password hashing helpers (Node side)
@@ -43,7 +44,8 @@ UniLink-Smart-Campus-Utility-Platform/
 ├── animation.js             # UI animations
 ├── yolo-monitor.js          # Frontend widget for the live occupancy feed
 ├── styles.css                # Styling
-├── yolov8n.pt                # YOLOv8 Nano model weights
+├── yolov8n.pt                # Original YOLOv8 Nano model weights
+├── yolov8n.onnx              # Browser-compatible export used by GitHub Pages
 ├── bus.jpg, zidane.jpg, person_detection_table.png   # Sample/demo images
 ├── requirements.txt          # Python dependencies (Flask stack)
 └── package.json               # Node dependencies (Express stack)
@@ -68,28 +70,42 @@ python app.py
 ```
 The API will start at `http://localhost:5000` (debug mode). Set a `SECRET_KEY` in a `.env` file for JWT signing in production.
 
-### 3. (Optional) Run the live occupancy / person-detection service
+### 3. Run browser-based camera detection
 
-This needs extra packages not listed in `requirements.txt`:
+On GitHub Pages, open the deployed HTTPS site, go to the Spaces page, and press **Play** in the Library Occupancy Monitor. The browser asks for webcam permission, downloads `yolov8n.onnx`, and runs inference locally. The first model load may take a little time. No Flask camera service or camera port is required.
+
+For local testing, serve the repository over `localhost` (camera access is not available from `file://`):
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open `http://localhost:8000`.
+
+The page loads ONNX Runtime Web from jsDelivr; webcam frames remain in the browser and are not sent to that CDN or any backend.
+
+### 4. (Optional) Run the legacy local YOLO feed server
+
+This server is not used by the GitHub Pages camera. It needs extra packages not listed in `requirements.txt`:
 
 ```bash
 pip install ultralytics opencv-python
 python live_feed_server.py
 ```
-This starts a separate server on `http://0.0.0.0:5000` exposing:
+This starts a local server on port `5001` exposing:
 - `GET /video_feed` – MJPEG stream with live bounding boxes
 - `GET /occupancy` – current detected person count as JSON
 
-> ⚠️ Note: `live_feed_server.py` and `app.py` both default to port `5000` — run them on different ports (e.g. pass a different port to one) if running simultaneously.
+`app.py` continues to use port `5000`, so both local Flask apps can run at the same time.
 
-### 4. (Optional) Run the Node/Express backend
+### 5. (Optional) Run the Node/Express backend
 
 ```bash
 npm install
 npm start        # or: npm run dev (with nodemon)
 ```
 
-### 5. Open the frontend
+### 6. Open the frontend
 
 Serve `index.html` with any static file server, e.g.:
 
