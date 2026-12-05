@@ -3880,3 +3880,15 @@ th {
         font-size: 1.1rem;
     }
 }
+
+#playPauseBtn {
+    border-color: var(--forest);
+    background: var(--forest);
+    color: #ffffff;
+}
+
+#playPauseBtn:hover {
+    border-color: #314a38;
+    background: #314a38;
+    color: #ffffff;
+}
